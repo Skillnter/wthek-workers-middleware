@@ -1,0 +1,39 @@
+# @wthek/workers-middleware
+
+> Zero-Node-dependency Cloudflare Workers, Pages Functions, and Web Fetch API error-handling middleware for `http-error-kit`.
+
+## Overview
+`@wthek/workers-middleware` catches `KitHttpError` and `KitGeneralError` instances inside Cloudflare Workers `fetch` handlers or standalone Web Standard routers and returns structured JSON or RFC 9457 Problem Details `Response` objects.
+
+## Installation
+```bash
+npm install @wthek/workers-middleware
+```
+
+## Quick Start
+```typescript
+import { NotFoundError } from "http-error-kit";
+import { KitWorkersMiddleware } from "@wthek/workers-middleware";
+
+export default {
+  fetch: KitWorkersMiddleware(
+    async (request: Request) => {
+      throw new NotFoundError(`Path ${new URL(request.url).pathname} not found`);
+    },
+    { log: true, handleUnknownErrors: true },
+  ),
+};
+```
+
+## Standalone Error Handler (`KitWorkersErrorHandler`)
+```typescript
+import { KitWorkersErrorHandler } from "@wthek/workers-middleware";
+
+const onError = KitWorkersErrorHandler({ handleUnknownErrors: true });
+```
+
+## Safety Rules for AI Agents
+1. Use `KitWorkersMiddleware` to wrap Worker `fetch(request, env, ctx)` handlers.
+2. Never import Node built-ins (`fs`, `path`, `http`) inside Workers; `http-error-kit` and `@wthek/workers-middleware` are pure Web Standards.
+3. Throw `http-error-kit` errors directly inside your Worker logic.
+
