@@ -13,6 +13,8 @@ _Built for applications powered by [http-error-kit][http-error-kit], this middle
 [![Dependencies](https://img.shields.io/badge/dependencies-2-brightgreen.svg)](https://www.npmjs.com/package/@wthek/workers-middleware)
 [![GitHub license](https://img.shields.io/github/license/Skillnter/wthek-workers-middleware?color=brightgreen)](LICENSE)<!-- Package, Size & License --><!-- CI, Quality & Security -->
 ![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/Skillnter/wthek-workers-middleware/main.yml)
+[![Codacy Badge](https://app.codacy.com/project/badge/Coverage/5e38979a29934273810b39798c71b44a)](https://app.codacy.com/gh/Skillnter/wthek-workers-middleware/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/5e38979a29934273810b39798c71b44a)](https://app.codacy.com/gh/Skillnter/wthek-workers-middleware/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![Socket Badge](https://socket.dev/api/badge/npm/package/@wthek/workers-middleware/)](https://socket.dev/npm/package/@wthek/workers-middleware/overview/)
 [![Known Vulnerabilities](https://snyk.io/test/npm/@wthek/workers-middleware/badge.svg)](https://snyk.io/test/npm/@wthek/workers-middleware)
 [![GitHub Issues](https://img.shields.io/github/issues/Skillnter/wthek-workers-middleware)](https://github.com/Skillnter/wthek-workers-middleware/issues)<!-- CI, Quality & Security -->
