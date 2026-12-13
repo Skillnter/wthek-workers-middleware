@@ -1,39 +1,68 @@
 # @wthek/workers-middleware
 
-> Zero-Node-dependency Cloudflare Workers, Pages Functions, and Web Fetch API error-handling middleware for `http-error-kit`.
+> Cloudflare Workers and Fetch API error handling for `http-error-kit` 2.x.
 
 ## Overview
-`@wthek/workers-middleware` catches `KitHttpError` and `KitGeneralError` instances inside Cloudflare Workers `fetch` handlers or standalone Web Standard routers and returns structured JSON or RFC 9457 Problem Details `Response` objects.
+`@wthek/workers-middleware` answers `http-error-kit` errors (`KitHttpError`, `KitGeneralError`) with a Web Standard `Response` carrying the error's status code, headers and JSON body. Problem Details bodies are sent as `application/problem+json`. With `handleUnknownErrors`, other errors are answered too: a 4xx `status` is kept, anything else becomes a 500 that reveals nothing. Without it, other `Error`s are rethrown; thrown values that aren't `Error`s always get the 500. `KitWorkersNotFoundHandler()` answers unknown routes with a kit 404. No Node.js built-ins.
 
 ## Installation
 ```bash
-npm install @wthek/workers-middleware
+npm install @wthek/workers-middleware http-error-kit
 ```
 
 ## Quick Start
 ```typescript
-import { NotFoundError } from "http-error-kit";
-import { KitWorkersMiddleware } from "@wthek/workers-middleware";
+import { BadRequestError } from "http-error-kit";
+import { KitWorkersMiddleware, KitWorkersNotFoundHandler } from "@wthek/workers-middleware";
+
+const notFound = KitWorkersNotFoundHandler();
 
 export default {
   fetch: KitWorkersMiddleware(
-    async (request: Request) => {
-      throw new NotFoundError(`Path ${new URL(request.url).pathname} not found`);
+    async (request, env, ctx) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/items") {
+        if (!url.searchParams.get("token")) throw new BadRequestError("Missing token");
+        return Response.json({ ok: true });
+      }
+      return notFound(request);
     },
     { log: true, handleUnknownErrors: true },
   ),
 };
 ```
 
-## Standalone Error Handler (`KitWorkersErrorHandler`)
+With `itty-router`:
 ```typescript
-import { KitWorkersErrorHandler } from "@wthek/workers-middleware";
+import { AutoRouter } from "itty-router";
+import { KitWorkersErrorHandler, KitWorkersNotFoundHandler } from "@wthek/workers-middleware";
 
-const onError = KitWorkersErrorHandler({ handleUnknownErrors: true });
+const router = AutoRouter({
+  catch: KitWorkersErrorHandler({ handleUnknownErrors: true }),
+  missing: KitWorkersNotFoundHandler(),
+});
+export default router;
 ```
 
-## Safety Rules for AI Agents
-1. Use `KitWorkersMiddleware` to wrap Worker `fetch(request, env, ctx)` handlers.
-2. Never import Node built-ins (`fs`, `path`, `http`) inside Workers; `http-error-kit` and `@wthek/workers-middleware` are pure Web Standards.
-3. Throw `http-error-kit` errors directly inside your Worker logic.
+## API Reference
 
+### `KitWorkersMiddleware(handler, options?: IKitWorkersMiddlewareOptions)`
+Wraps a Worker `fetch(request, env, ctx)` handler and returns one with the same signature. Errors it throws go to `KitWorkersErrorHandler(options)`.
+
+### `KitWorkersErrorHandler(options?: IKitWorkersMiddlewareOptions)`
+Returns `(error: unknown, request?: Request) => Response`. Builds the response from `serializeKitError()`: status, headers (`WWW-Authenticate`, `Allow`, `Retry-After`, ...), `Content-Type` (`application/json` or `application/problem+json`) and the JSON body. Throws the error back when it is an `Error` it doesn't answer.
+
+#### Options (`IKitWorkersMiddlewareOptions`)
+- `log` (`boolean | ((error: unknown, request?: Request) => void)`, default: `false`):
+  When `true`, logs via `console.error`. When a function is provided, calls it with the error and the request.
+- `handleUnknownErrors` (`boolean`, default: `false`):
+  When `true`, answers `Error`s that aren't kit errors: a 4xx `status` is kept (with its message when `expose` is true), anything else is a 500 "Internal Server Error" (Problem Details when that is on). When `false`, they are rethrown. Values that aren't `Error`s always get the 500.
+
+### `KitWorkersNotFoundHandler()`
+Returns `(request: Request) => Response`: a kit 404 with the request path (without the query string) as the Problem Details `instance`.
+
+## Safety Rules for AI Agents
+1. Wrap the Worker `fetch` handler with `KitWorkersMiddleware(...)`, and answer unmatched requests with `KitWorkersNotFoundHandler()`.
+2. Throw errors from `http-error-kit` (e.g., `throw new NotFoundError(...)`) inside handlers; set extra response headers with `.setHeader(name, value)`.
+3. Use `handleUnknownErrors: true` in production so every error gets a JSON body.
+4. Never import Node.js built-ins (`fs`, `path`, `http`) inside Workers.
